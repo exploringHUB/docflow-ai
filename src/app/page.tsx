@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { SendIcon } from "@/components/icons";
 import { Workspace } from "@/components/Workspace";
 import { getModel, isLive } from "@/lib/claude";
 
@@ -8,39 +9,35 @@ export default async function Page() {
   const live = isLive();
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1600px] flex-col px-4 sm:px-6 lg:h-dvh lg:min-h-[820px]">
-      <header className="flex min-h-15 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 py-3">
-        <svg viewBox="0 0 20 24" className="h-6 w-5 shrink-0" aria-hidden="true">
-          <path d="M1 1h12l6 6v16H1z" fill="#fff" />
-          <path d="M13 1l6 6h-6z" fill="#A5B2C8" />
-          <path d="M5 15l3.4 3.4L14.5 11" fill="none" stroke="#0284C7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <h1 className="flex flex-wrap items-baseline gap-x-3 text-[17px] font-semibold tracking-[-0.01em]">
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-4 sm:px-7 short:py-2">
+        <h1 className="flex items-center gap-4 text-2xl font-semibold tracking-[-0.02em] sm:gap-5 sm:text-[34px]">
+          <svg viewBox="0 0 48 54" className="h-10 w-9 sm:h-[54px] sm:w-12 short:h-11 short:w-10" aria-hidden="true">
+            <path d="M7 0h27l14 14v33a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z" className="fill-primary" />
+            <path d="M14 13h14l7 7v19a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#fff" />
+            <path d="M17 27h8M17 33h12" className="stroke-primary" strokeWidth="3" strokeLinecap="round" />
+          </svg>
           DocFlow AI
-          <span className="text-sm font-normal tracking-normal text-muted">Invoice &amp; Expense-to-Accounting Autopilot</span>
         </h1>
-        <p
-          className="ml-auto flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-muted"
-          title={live ? `Documents are read by ${getModel()}` : "No API key is set, so a built-in parser reads the documents. Nothing leaves this app."}
-        >
-          <span className={`size-1.5 rounded-full ${live ? "bg-good" : "bg-accent"}`} aria-hidden="true" />
-          {live ? "Live AI" : "Demo Mode"}
-        </p>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <p
+            className="flex h-11 items-center rounded-full border border-line bg-[#f5f5f7] px-4 text-sm text-muted sm:h-14 sm:px-7 short:h-11 sm:text-lg"
+            title={live ? `Invoices are read by ${getModel()}` : "No AI key is set, so a built-in reader is used. Nothing leaves this app."}
+          >
+            {live ? "Live AI" : "Demo Mode"}
+          </p>
+          <a
+            href="https://www.linkedin.com/in/andrew-yao-ai/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-primary-soft sm:h-14 sm:gap-4 sm:px-7 short:h-11 sm:text-lg"
+          >
+            DM Andrew
+            <SendIcon />
+          </a>
+        </div>
       </header>
-
       <Workspace />
-
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
-        <p className="text-xs text-muted">Portfolio demo. Sample documents and companies are fictional, and savings are estimates.</p>
-        <a
-          href="https://www.linkedin.com/in/andrew-yao-ai/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-full bg-white px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-[#dbe7f5] active:bg-[#c5d6ea]"
-        >
-          DM Andrew Yao on LinkedIn
-        </a>
-      </footer>
     </div>
   );
 }

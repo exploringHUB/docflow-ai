@@ -93,7 +93,7 @@ function mathCheck(x: Extraction): AuditCheck {
     return { id: "math", status: "fail", title: "Invoice total doesn't add up", detail: `Subtotal plus tax is ${money(round2(x.subtotal + x.tax), cur)}; the total says ${money(x.total, cur)}.` };
   }
   if (!x.lineItems.length) return { id: "math", status: "skipped", title: "Math not checked", detail: "No line items were found to add up." };
-  return { id: "math", status: "pass", title: "Math reconciles", detail: "Lines, tax and total all agree." };
+  return { id: "math", status: "pass", title: "The math adds up", detail: "Lines, tax and total all agree." };
 }
 
 function priceCheck(x: Extraction, rules: AuditRules): AuditCheck {
@@ -104,13 +104,13 @@ function priceCheck(x: Extraction, rules: AuditRules): AuditCheck {
     const extra = round2(over.reduce((a, v) => a + v.overcharge, 0));
     return {
       id: "price", status: "fail", lines: over.map((v) => v.line),
-      title: `Unit price ${pct(top.pct)} above baseline`,
+      title: `Unit price ${pct(top.pct)} higher than usual`,
       detail: `${top.description}: ${money(top.billed, x.currency, { unit: true })} billed, ${money(top.expected, x.currency, { unit: true })} expected. ${money(extra, x.currency)} over${over.length > 1 ? ` across ${over.length} lines` : ""}.`,
     };
   }
   if (!compared) return { id: "price", status: "skipped", title: "Prices not checked", detail: "No expected unit price matches these lines. Add one in the rules." };
   return {
-    id: "price", status: "pass", title: "Prices match baseline",
+    id: "price", status: "pass", title: "Prices look right",
     detail: compared === n ? `All ${plural(n, "line")} within ${pct(rules.priceTolerancePct)}.` : `${compared} of ${n} lines compared; the rest have no baseline.`,
   };
 }
@@ -121,7 +121,7 @@ export function auditInvoice(x: Extraction, rules: AuditRules): Audit {
   const dup = findDuplicate(x, rules.billsOnFile);
   if (dup?.by === "number") {
     checks.push({
-      id: "duplicate", status: "fail", title: "Potential duplicate invoice number",
+      id: "duplicate", status: "fail", title: "This bill was already paid",
       detail: `${dup.bill.invoiceNumber} from ${dup.bill.vendor} was paid ${shortDate(dup.bill.paidOn)} for ${money(dup.bill.total, dup.bill.currency)}.`,
     });
   } else if (dup) {
@@ -130,7 +130,7 @@ export function auditInvoice(x: Extraction, rules: AuditRules): Audit {
       detail: `${dup.bill.invoiceNumber} was paid ${shortDate(dup.bill.paidOn)} for the same ${money(dup.bill.total, dup.bill.currency)}.`,
     });
   } else {
-    checks.push({ id: "duplicate", status: "pass", title: "No duplicate found", detail: `Compared with ${plural(rules.billsOnFile.length, "bill")} on file.` });
+    checks.push({ id: "duplicate", status: "pass", title: "Not paid before", detail: `Compared with ${plural(rules.billsOnFile.length, "bill")} on file.` });
   }
 
   checks.push(mathCheck(x));
@@ -138,11 +138,11 @@ export function auditInvoice(x: Extraction, rules: AuditRules): Audit {
   const limit = money(rules.autoApproveLimit, x.currency, { trim: true });
   if (x.total === null) checks.push({ id: "limit", status: "warn", title: "No total found", detail: "The approval limit can't be applied." });
   else if (x.total > rules.autoApproveLimit) {
-    checks.push({ id: "limit", status: "warn", title: `Exceeds ${limit} auto-approve limit`, detail: `Total is ${money(x.total, x.currency)}, so a manager signs off.` });
-  } else checks.push({ id: "limit", status: "pass", title: "Within auto-approve limit", detail: `${money(x.total, x.currency)} of ${limit}.` });
+    checks.push({ id: "limit", status: "warn", title: `Over the ${limit} limit`, detail: `Total is ${money(x.total, x.currency)}, so a manager signs off.` });
+  } else checks.push({ id: "limit", status: "pass", title: "Under the approval limit", detail: `${money(x.total, x.currency)} of ${limit}.` });
 
-  if (x.poNumber) checks.push({ id: "po", status: "pass", title: "PO number present", detail: x.poNumber });
-  else if (rules.requirePo) checks.push({ id: "po", status: "warn", title: "PO number missing", detail: "Your rules require one on every bill." });
+  if (x.poNumber) checks.push({ id: "po", status: "pass", title: "Has an order number (PO)", detail: x.poNumber });
+  else if (rules.requirePo) checks.push({ id: "po", status: "warn", title: "No order number (PO)", detail: "Your rules require one on every bill." });
   else checks.push({ id: "po", status: "pass", title: "PO not required", detail: "Turned off in your rules." });
 
   const missing = [
@@ -151,7 +151,7 @@ export function auditInvoice(x: Extraction, rules: AuditRules): Audit {
   ].filter((v): v is string => Boolean(v));
   if (missing.length) checks.push({ id: "fields", status: "warn", title: "Details missing", detail: `Not found: ${missing.join(", ")}.` });
   else if (x.dueDate! < x.issueDate!) checks.push({ id: "fields", status: "warn", title: "Due date is before issue date", detail: `Issued ${shortDate(x.issueDate)}, due ${shortDate(x.dueDate)}.` });
-  else checks.push({ id: "fields", status: "pass", title: "Required details complete", detail: "Vendor, number, dates and currency." });
+  else checks.push({ id: "fields", status: "pass", title: "All the details are there", detail: "Vendor, number, dates and currency." });
 
   const rank = { fail: 0, warn: 1, skipped: 2, pass: 3 };
   checks.sort((a, b) => rank[a.status] - rank[b.status]);

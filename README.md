@@ -1,6 +1,6 @@
 # DocFlow AI — Invoice & Expense-to-Accounting Autopilot
 
-Paste a messy supplier invoice and watch a four-step workflow read it, check it against your approval rules, prepare the accounting entry with a ready-to-send message, and estimate the time saved.
+Pick an invoice, catch the mistakes, and get a clean spreadsheet, in three steps on one screen. Each run also writes a ready-to-send message and estimates the time saved.
 
 **Live demo:** https://docflow-ai-umber.vercel.app
 

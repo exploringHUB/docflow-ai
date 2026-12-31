@@ -9,7 +9,7 @@ const ACCOUNTS: [RegExp, string, string][] = [
   [/advert|marketing|campaign|print/i, "400", "Advertising"],
   [/flight|hotel|taxi|travel|train|uber/i, "493", "Travel"],
   [/office|paper|toner|chair|desk|stationery|monitor/i, "453", "Office Expenses"],
-  [/freight|courier|shipping|postage/i, "425", "Freight & Courier"],
+  [/freight|courier|shipping|postage|fuel surcharge|logistics/i, "425", "Freight & Courier"],
 ];
 
 export function suggestAccount(x: Extraction) {
@@ -88,7 +88,7 @@ export function buildCsv(x: Extraction, row: LedgerRow, format: LedgerFormat): s
         ]
       : [
           ["Bill No", "Vendor", "Bill Date", "Due Date", "Memo", "Account", "Line Description", "Line Amount", "Line Tax Amount", "Currency"],
-          ...items.map((l, i): Cell[] => [row.reference, row.contact, issue, due, x.poNumber ? `PO ${x.poNumber}` : "", row.accountName, l.description, l.amount, taxes[i], x.currency]),
+          ...items.map((l, i): Cell[] => [row.reference, row.contact, issue, due, x.poNumber ? `PO ${x.poNumber.replace(/^PO[- ]?/i, "")}` : "", row.accountName, l.description, l.amount, taxes[i], x.currency]),
         ];
   return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }

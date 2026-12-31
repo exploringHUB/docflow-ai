@@ -3,9 +3,11 @@ import { auditInvoice } from "@/lib/audit";
 import { buildDraft } from "@/lib/draft";
 import { buildCsv, buildLedgerRow } from "@/lib/export";
 import { parseAmount, parseInvoice } from "@/lib/parser";
+import { moneyCaught, plainFindings } from "@/lib/plain";
 import { DEFAULT_RULES, SAMPLES } from "@/lib/samples";
 
-const sample = (id: string) => parseInvoice(SAMPLES.find((s) => s.id === id)!.text);
+const textOf = (id: string) => SAMPLES.find((s) => s.id === id)!.text;
+const sample = (id: string) => parseInvoice(textOf(id));
 const run = (text: string, rules = DEFAULT_RULES) => {
   const x = parseInvoice(text);
   return { x, audit: auditInvoice(x, rules) };
@@ -27,21 +29,21 @@ describe("sample scenarios", () => {
     ]);
     const a = auditInvoice(x, DEFAULT_RULES);
     expect(a.verdict).toBe("anomaly");
-    expect(check(a, "price").title).toBe("Unit price 14% above baseline");
+    expect(check(a, "price").title).toBe("Unit price 14% higher than usual");
     expect(check(a, "price").detail).toContain("$168.00 over");
-    expect(check(a, "limit").title).toBe("Exceeds $2,500 auto-approve limit");
+    expect(check(a, "limit").title).toBe("Over the $2,500 limit");
     expect(buildDraft(x, a, DEFAULT_RULES)).toMatchObject({ kind: "vendor_email" });
   });
 
-  it("reads and flags the duplicate contractor bill", () => {
+  it("reads and flags the duplicate bill", () => {
     const x = sample("duplicate");
     expect(x).toMatchObject({
-      vendorName: "Brightwater Electrical Pty Ltd", invoiceNumber: "INV 2047", poNumber: "PO-3318",
-      issueDate: "2026-11-24", dueDate: "2026-12-08", currency: "AUD", subtotal: 1450, tax: 145, total: 1595,
+      vendorName: "Apex Logistics", invoiceNumber: "INV-4092", poNumber: "PO-3318",
+      issueDate: "2026-12-01", dueDate: "2026-12-31", currency: "USD", subtotal: 2250, tax: 200, total: 2450,
     });
     expect(x.lineItems).toEqual([
-      { description: "Switchboard repair labour", quantity: 14, unitPrice: 95, amount: 1330 },
-      { description: "After-hours callout fee", quantity: 1, unitPrice: 120, amount: 120 },
+      { description: "Pallet freight, Dallas hub", quantity: 5, unitPrice: 400, amount: 2000 },
+      { description: "Fuel surcharge", quantity: 1, unitPrice: 250, amount: 250 },
     ]);
     const a = auditInvoice(x, DEFAULT_RULES);
     expect(a.checks.filter((c) => c.status !== "pass").map((c) => c.id)).toEqual(["duplicate"]);
@@ -90,14 +92,14 @@ describe("pasted documents", () => {
     expect(check(line.audit, "po").status).toBe("warn");
     const total = run(`Acme LLC\nInvoice #78\nWidget  10  5.00  50.00\nSubtotal 50.00\nTax 5.00\nTotal $65.00`);
     expect(check(total.audit, "math").title).toBe("Invoice total doesn't add up");
-    const amount = run(SAMPLES[1].text.replaceAll("2047", "2099"));
+    const amount = run(textOf("duplicate").replaceAll("4092", "4099"));
     expect(check(amount.audit, "duplicate").status).toBe("warn");
   });
 
   it("does not compare prices across currencies and honours rule changes", () => {
-    const eur = run(SAMPLES[0].text.replace("USD     $", "EUR     "));
+    const eur = run(textOf("price-hike").replace("USD     $", "EUR     "));
     expect(check(eur.audit, "price").status).toBe("skipped");
-    const relaxed = run(SAMPLES[0].text, { ...DEFAULT_RULES, autoApproveLimit: 5000, priceTolerancePct: 15 });
+    const relaxed = run(textOf("price-hike"), { ...DEFAULT_RULES, autoApproveLimit: 5000, priceTolerancePct: 15 });
     expect(relaxed.audit.verdict).toBe("approved");
   });
 
@@ -112,6 +114,24 @@ describe("pasted documents", () => {
     expect(parseAmount("1.234,56", true)).toBe(1234.56);
     expect(parseAmount("2,400")).toBe(2400);
     expect(parseAmount("0.0575")).toBe(0.0575);
+  });
+});
+
+describe("plain-English findings", () => {
+  const findings = (id: string) => {
+    const x = sample(id);
+    return { list: plainFindings(x, auditInvoice(x, DEFAULT_RULES), DEFAULT_RULES), caught: moneyCaught(x, DEFAULT_RULES) };
+  };
+  it("words each sample simply and totals the money caught", () => {
+    const dup = findings("duplicate");
+    expect(dup.list[0]).toMatchObject({ tone: "bad", title: "Duplicate Bill Found", detail: "Already paid Dec 14 ($2,450)" });
+    expect(dup.caught).toBe(2450);
+    const price = findings("price-hike");
+    expect(price.list[0]).toMatchObject({ tone: "bad", title: "Price Jumped 14%" });
+    expect(price.caught).toBe(168);
+    const clean = findings("clean");
+    expect(clean.list.every((f) => f.tone === "good")).toBe(true);
+    expect(clean.caught).toBe(0);
   });
 });
 

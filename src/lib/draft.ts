@@ -58,7 +58,7 @@ Accounts Payable`,
 
 ${audit.checks.filter((c) => c.status === "pass").map((c) => `- ${c.title}`).join("\n")}
 
-This bill is within the auto-approve limit and can go into the next payment run.`,
+This bill is ready to pay.`,
       }
     : {
         kind: "approval_note",
@@ -68,6 +68,6 @@ This bill is within the auto-approve limit and can go into the next payment run.
 Needs your review:
 ${issues.map((c) => `- ${c.title}. ${c.detail}`).join("\n")}
 
-Reply "approved" to release it to the next payment run, or tell us what to query with the vendor.`,
+Reply "approved" to pay it, or tell us what to ask the vendor.`,
       };
 }
