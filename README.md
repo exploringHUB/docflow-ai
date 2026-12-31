@@ -43,6 +43,8 @@ To turn on Live AI, copy `.env.example` to `.env.local`, set `ANTHROPIC_API_KEY`
 2. In Vercel, choose **Add New > Project** and import the repository. Keep the detected settings.
 3. Click **Deploy**.
 
+After that, every push to `main` updates the live site automatically.
+
 Vercel's Hobby plan is free for personal, non-commercial use. Leave `ANTHROPIC_API_KEY` unset on a public link to keep it at $0. If you do add a key, set a spend limit in the Claude Console first: the built-in limit of 10 runs a minute per visitor is only a light safeguard.
 
 ## How it works
