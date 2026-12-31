@@ -3,8 +3,10 @@ import { auditInvoice } from "@/lib/audit";
 import { buildDraft } from "@/lib/draft";
 import { buildCsv, buildLedgerRow } from "@/lib/export";
 import { parseAmount, parseInvoice } from "@/lib/parser";
+import { buildReport } from "@/lib/pdf";
 import { moneyCaught, plainFindings } from "@/lib/plain";
 import { DEFAULT_RULES, SAMPLES } from "@/lib/samples";
+import type { Extraction } from "@/lib/types";
 
 const textOf = (id: string) => SAMPLES.find((s) => s.id === id)!.text;
 const sample = (id: string) => parseInvoice(textOf(id));
@@ -145,9 +147,34 @@ describe("CSV export", () => {
     expect(tax.reduce((a, b) => a + b, 0)).toBeCloseTo(193.46, 5);
   });
 
+  it("gives every line its own amount, adding up to the subtotal", () => {
+    for (const s of SAMPLES) {
+      const x = parseInvoice(s.text);
+      const noCommas = { ...x, lineItems: x.lineItems.map((l) => ({ ...l, description: "Item" })) };
+      const rows = buildCsv(noCommas, buildLedgerRow(x, auditInvoice(x, DEFAULT_RULES)), "xero").trim().split("\r\n").slice(1);
+      const amounts = rows.map((r) => Number(r.split(",")[4]));
+      expect(amounts).toEqual(x.lineItems.map((l) => l.amount));
+      expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(x.subtotal!, 5);
+    }
+  });
+
   it("neutralises spreadsheet formulas", () => {
     const x = { ...sample("clean"), vendorName: "=HYPERLINK(1)" };
     const csv = buildCsv(x, buildLedgerRow(x, auditInvoice(x, DEFAULT_RULES)), "quickbooks");
     expect(csv).toContain("'=HYPERLINK(1)");
+  });
+});
+
+describe("PDF report", () => {
+  const report = (x: Extraction) => {
+    const audit = auditInvoice(x, DEFAULT_RULES);
+    return buildReport({ extraction: x, ledger: buildLedgerRow(x, audit), draft: buildDraft(x, audit, DEFAULT_RULES), findings: plainFindings(x, audit, DEFAULT_RULES), status: { tone: "warn", text: "Check" } });
+  };
+  it("stays on one page, even for very long invoices", async () => {
+    const long = { ...sample("price-hike"), vendorName: "Very Long Vendor Name ".repeat(8), poNumber: null, dueDate: null };
+    long.lineItems = Array.from({ length: 60 }, (_, i) => ({ ...long.lineItems[0], description: `${long.lineItems[0].description} ${i} ${"extra words ".repeat(12)}` }));
+    for (const x of [...SAMPLES.map((s) => parseInvoice(s.text)), long, { ...sample("clean"), lineItems: [] }]) {
+      expect((await report(x)).getNumberOfPages()).toBe(1);
+    }
   });
 });

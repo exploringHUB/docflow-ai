@@ -64,7 +64,10 @@ const taxTypeFor = (x: Extraction) => {
   return "Tax on Purchases";
 };
 
-/** One CSV line per invoice line, with tax spread so the lines sum exactly to the invoice tax. */
+/**
+ * One CSV line per invoice line, each with its own amount before tax. Tax is spread so the lines sum
+ * exactly to the invoice tax. "Total" keeps the column name from Xero's bill template.
+ */
 export function buildCsv(x: Extraction, row: LedgerRow, format: LedgerFormat): string {
   const items = x.lineItems.length
     ? x.lineItems
@@ -84,7 +87,7 @@ export function buildCsv(x: Extraction, row: LedgerRow, format: LedgerFormat): s
     format === "xero"
       ? [
           ["*ContactName", "*InvoiceNumber", "*InvoiceDate", "*DueDate", "Total", "Description", "*Quantity", "*UnitAmount", "*AccountCode", "*TaxType", "TaxAmount", "Currency"],
-          ...items.map((l, i): Cell[] => [row.contact, row.reference, issue, due, x.total, l.description, l.quantity, l.unitPrice, row.accountCode, taxTypeFor(x), taxes[i], x.currency]),
+          ...items.map((l, i): Cell[] => [row.contact, row.reference, issue, due, l.amount, l.description, l.quantity, l.unitPrice, row.accountCode, taxTypeFor(x), taxes[i], x.currency]),
         ]
       : [
           ["Bill No", "Vendor", "Bill Date", "Due Date", "Memo", "Account", "Line Description", "Line Amount", "Line Tax Amount", "Currency"],

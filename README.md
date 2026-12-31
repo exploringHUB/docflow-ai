@@ -51,7 +51,7 @@ Vercel's Hobby plan is free for personal, non-commercial use. Leave `ANTHROPIC_A
 
 1. **Extract**: vendor, invoice number, dates, PO, currency, totals and line items.
 2. **Audit**: unit prices, duplicates, arithmetic, approval limit, PO and required details. This is plain code, so the same invoice and rules always give the same answer.
-3. **Export and draft**: a CSV for Xero or QuickBooks, plus a vendor email when something is wrong or an internal note when it isn't.
+3. **Export and draft**: a CSV for Xero or QuickBooks and a one-page PDF report (made in the browser with [jsPDF](https://github.com/parallax/jsPDF)), plus a vendor email when something is wrong or an internal note when it isn't.
 4. **Impact**: minutes saved per document, multiplied by your monthly volume.
 
 Prices are only compared when the currencies match, and the approval limit applies in the invoice's own currency.

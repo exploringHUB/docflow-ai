@@ -102,7 +102,7 @@ export function Workspace() {
         <div className="grid place-items-center"><StepArrowIcon /></div>
         <MistakesStep innerRef={mistakesRef} read={steps[0]} check={steps[1]} findings={findings} notice={result.notice ?? null} onRules={() => rulesRef.current?.showModal()} />
         <div className="grid place-items-center"><StepArrowIcon /></div>
-        <SpreadsheetStep state={steps[2] === "idle" && running ? "running" : steps[2]} result={result} />
+        <SpreadsheetStep state={steps[2] === "idle" && running ? "running" : steps[2]} result={result} findings={findings} />
       </div>
       <ImpactStrip impact={result.impact} extraction={extraction} caught={extraction && audit ? moneyCaught(extraction, rules) : 0} issues={findings?.filter((f) => f.tone === "bad" || f.tone === "warn").length ?? 0} />
       <RulesDialog

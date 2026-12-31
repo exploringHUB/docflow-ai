@@ -6,7 +6,7 @@ const hidden = { "aria-hidden": true } as const;
 export const ArrowIcon = () => <ArrowRight {...hidden} size={20} strokeWidth={2.25} />;
 export const StepArrowIcon = () => <ArrowRight {...hidden} size={32} strokeWidth={1.75} className="rotate-90 text-[#a3aab5] lg:rotate-0" />;
 export const BoxesIcon = () => <Boxes {...hidden} size={34} strokeWidth={1.75} className="shrink-0 text-primary" />;
-export const DownloadIcon = () => <Download {...hidden} size={22} strokeWidth={2} />;
+export const DownloadIcon = () => <Download {...hidden} size={20} strokeWidth={2} className="hidden shrink-0 sm:block lg:hidden xl:block" />;
 export const SendIcon = () => <Send {...hidden} strokeWidth={1.75} className="size-5 text-primary sm:size-7" />;
 export const SpinnerIcon = ({ size = 22 }: { size?: number }) => <LoaderCircle {...hidden} size={size} className="shrink-0 animate-spin" />;
 export const VendorIcon = () => <Building2 {...hidden} size={26} strokeWidth={1.5} className="text-muted" />;

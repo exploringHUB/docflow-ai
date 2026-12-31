@@ -5,6 +5,7 @@ import { type ReactNode, type RefObject, useId } from "react";
 const primaryLook =
   "flex shrink-0 items-center justify-center rounded-xl bg-primary font-medium text-white transition duration-200 hover:bg-primary-dark active:scale-[0.99] disabled:bg-[#e9ecf1] disabled:text-muted disabled:active:scale-100";
 export const primaryButton = `${primaryLook} min-h-16 short:min-h-14 w-full gap-3 px-4 text-lg`;
+export const primaryButtonHalf = `${primaryLook} min-h-16 short:min-h-14 gap-2 px-2 text-base`;
 export const primaryButtonSmall = `${primaryLook} min-h-11 px-6 text-[15px]`;
 export const secondaryButton =
   "flex min-h-11 items-center justify-center rounded-xl border border-line bg-white px-3 text-[15px] font-medium transition-colors hover:border-[#c9ced6] hover:bg-page disabled:text-[#9ca3af] disabled:hover:border-line disabled:hover:bg-white";

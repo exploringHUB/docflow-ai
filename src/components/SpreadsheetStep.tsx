@@ -3,9 +3,11 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { buildCsv, csvFilename, type LedgerFormat } from "@/lib/export";
 import { money, shortDate } from "@/lib/format";
+import { buildReport, pdfFilename } from "@/lib/pdf";
+import type { Finding } from "@/lib/plain";
 import type { ProcessResult } from "@/lib/types";
 import { DateIcon, DownloadIcon, ToneIcon, TotalIcon, VendorIcon } from "./icons";
-import { Dialog, linkButton, primaryButton, primaryButtonSmall, secondaryButton, StepCard } from "./ui";
+import { Dialog, linkButton, primaryButtonHalf, primaryButtonSmall, secondaryButton, StepCard } from "./ui";
 import type { StepState } from "./Workspace";
 
 async function copyText(text: string, host: HTMLElement) {
@@ -44,16 +46,17 @@ const STATUS = {
   "On hold": { tone: "bad", text: "Don’t pay yet. Ask the vendor.", box: "border-[#f5b5b5] bg-[#fef0f0] text-[#7f1d1d]" },
 } as const;
 
-export function SpreadsheetStep({ state, result }: { state: StepState; result: Partial<ProcessResult> }) {
+export function SpreadsheetStep({ state, result, findings }: { state: StepState; result: Partial<ProcessResult>; findings: Finding[] | null }) {
   const [format, setFormat] = useState<LedgerFormat>("xero");
-  const [feedback, setFeedback] = useState<"downloaded" | "copied" | "blocked" | null>(null);
+  const [feedback, setFeedback] = useState<"downloaded" | "copied" | "blocked" | "pdf" | "pdfFailed" | null>(null);
+  const [makingPdf, setMakingPdf] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const sheet = useRef<HTMLDialogElement>(null);
   const message = useRef<HTMLDialogElement>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const { extraction: x, ledger, draft } = result;
-  const ready = x && ledger && draft ? { x, ledger, draft } : null;
+  const ready = x && ledger && draft && findings ? { x, ledger, draft, findings } : null;
   const noun = draft?.kind === "approval_note" ? "Note" : "Reply";
   const loading = state === "running";
 
@@ -72,6 +75,19 @@ export function SpreadsheetStep({ state, result }: { state: StepState; result: P
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     flash("downloaded");
+  };
+  const downloadPdf = async () => {
+    if (!ready || makingPdf) return;
+    setMakingPdf(true);
+    try {
+      const doc = await buildReport({ extraction: ready.x, ledger: ready.ledger, draft: ready.draft, findings: ready.findings, status: STATUS[ready.ledger.status] });
+      doc.save(pdfFilename(ready.ledger));
+      flash("pdf");
+    } catch {
+      flash("pdfFailed");
+    } finally {
+      setMakingPdf(false);
+    }
   };
   const copy = async (host: HTMLElement) => {
     if (ready) flash((await copyText(`Subject: ${ready.draft.subject}\n\n${ready.draft.body}`, host)) ? "copied" : "blocked");
@@ -96,9 +112,14 @@ export function SpreadsheetStep({ state, result }: { state: StepState; result: P
         <p className="mt-4 flex min-h-[54px] short:min-h-12 items-center rounded-xl border border-line bg-page px-4 text-[17px] text-muted">{loading ? "Filling in your spreadsheet…" : "Nothing here yet"}</p>
       )}
 
-      <button type="button" disabled={!ready} onClick={download} className={`${primaryButton} mt-4`}>
-        {feedback === "downloaded" ? "Downloaded" : "Download CSV"} <DownloadIcon />
-      </button>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" disabled={!ready} onClick={download} className={primaryButtonHalf}>
+          {feedback === "downloaded" ? "Downloaded" : "Download CSV"} <DownloadIcon />
+        </button>
+        <button type="button" disabled={!ready || makingPdf} onClick={() => void downloadPdf()} className={primaryButtonHalf}>
+          {makingPdf ? "Making PDF…" : feedback === "pdf" ? "Downloaded" : feedback === "pdfFailed" ? "Try again" : "Download PDF"} <DownloadIcon />
+        </button>
+      </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button type="button" disabled={!ready} onClick={() => message.current?.showModal()} className={secondaryButton}>Read {noun}</button>
         <button type="button" disabled={!ready} onClick={() => void copy(document.body)} className={secondaryButton}>{copyLabel}</button>
@@ -106,7 +127,7 @@ export function SpreadsheetStep({ state, result }: { state: StepState; result: P
       <div className="mt-auto pt-4 short:pt-2">
         {ready && <button type="button" onClick={() => sheet.current?.showModal()} className={linkButton}>See full spreadsheet</button>}
       </div>
-      <p className="sr-only" role="status">{feedback === "copied" ? `${noun} copied` : feedback === "downloaded" ? "CSV downloaded" : ""}</p>
+      <p className="sr-only" role="status">{feedback === "copied" ? `${noun} copied` : feedback === "downloaded" ? "CSV downloaded" : feedback === "pdf" ? "PDF downloaded" : feedback === "pdfFailed" ? "The PDF couldn’t be made. Try again." : ""}</p>
 
       <Dialog
         dialogRef={message}
